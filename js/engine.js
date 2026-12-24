@@ -274,12 +274,12 @@
       box.append(el('p', 'lead', t('nothingRefused')));
       (en() ? EN.TAKEN : TAKEN).forEach(([a, b]) => { const r = el('div', 'taken chain-row'); r.append(el('span', '', a), el('span', '', b)); r.classList.add('chain', 'wait'); r.classList.remove('chain'); r.style.visibility = 'hidden'; box.append(r); steps.push(() => { r.style.visibility = ''; return r; }); });
     } else {
-      const keys = [...new Set(S.ref)].filter((k) => CHAINS[k]);
-      const nos = keys.filter((k) => k !== 'gyoza3').length; /* 三皿目は、断ったのではなく、店主に乗った */
+      const said = [...new Set(S.ref)], keys = said.filter((k) => CHAINS[k]).concat('you'); /* 最後の「あなた」は、その夜ぜんたいが名取に何をしたか */
+      const nos = said.filter((k) => k !== 'gyoza3').length; /* 三皿目は、断ったのではなく、店主に乗った */
       box.append(el('p', 'lead', nos ? t('refused', nos, kanji(nos)) : t('noWrinkle')));
       keys.forEach((k) => {
-        const c = el('section', 'chain'); c.append(el('h3', '', (en() ? EN.CHAIN_TITLE : CHAIN_TITLE)[k])); const ol = el('ol'); c.append(ol); c.classList.add('wait'); box.append(c);
-        (en() ? EN.CHAINS : CHAINS)[k](S).forEach((tx, i) => { const li = el('li', 'wait', tx); ol.append(li); steps.push(() => { if (!i) c.classList.remove('wait'); li.classList.remove('wait'); return li; }); });
+        const c = el('section', k === 'you' ? 'chain you' : 'chain'); c.append(el('h3', '', (en() ? EN.CHAIN_TITLE : CHAIN_TITLE)[k])); const ol = el('ol'); c.append(ol); c.classList.add('wait'); box.append(c);
+        (en() ? EN.CHAINS : CHAINS)[k](S, end).forEach((tx, i) => { const li = el('li', 'wait', tx); ol.append(li); steps.push(() => { if (!i) c.classList.remove('wait'); li.classList.remove('wait'); return li; }); });
       });
     }
     const fin = el('div', 'final wait'), rec = end !== 'e8';

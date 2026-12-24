@@ -1304,11 +1304,11 @@ The Aoi by the window put down her nail clippers.
     din: 'Natori refuses the table by the window. Taken on by: one man, one woman.',
     salmon: 'Natori refuses the salmon. Taken on by: one dishwasher.',
     gyoza: 'Natori refuses to stop at one plate. Taken on by: one chive farmer.',
-    call: 'Natori refuses to let the phone ring. Taken on by: one person in the next room.',
+    call: 'Natori refuses to let the phone ring. Taken on by: one caller.',
     look: 'Natori refuses not to look. Taken on by: no one. Seen: two persons.',
     forget: 'Natori refuses to forget. Taken on by: everyone who remembers.',
-    black: 'Natori refuses another person’s umbrella. Taken on by: one restaurant manager.',
-    hands: 'Natori refuses to hold hands. Taken on by: eleven passers-by.',
+    black: 'Natori refuses another person’s umbrella. Taken on by: one schoolgirl.',
+    hands: 'Natori refuses to hold hands. Taken on by: Aoi.',
     train: 'Natori refuses to see her off. Taken on by: one passenger.',
     left: 'Natori refuses to go straight on. Taken on by: the road.',
     stand: 'Natori refuses the stand-in. Taken on by: herself.',
@@ -1601,6 +1601,7 @@ Only Mrs Yoda comes every morning to ask. “Will you have breakfast?”
 I am hungry.`,
   };
 
+  /* The night he goes back to the plan: he repeats what his father did in the prologue. No one says that she was replaced. */
   N.e2 = {
     text: (S) => `
 ${S.fromDawn ? `
@@ -1609,12 +1610,47 @@ ${S.fromDawn ? `
 ◇Thank you.
 I closed my eyes, and opened them.
 ` : S.through ? `
-${S.swap === 'home' ? 'I went back to my flat. The light was on, just as when I had left.' : 'We reached my flat four minutes ahead of the plan.'}
+${S.swap === 'home' ? 'I went back to my flat. The light was on, just as when I had left.' : `${S.withT ? 'We' : 'I'} reached my flat four minutes ahead of the plan.`}
 ` : `
 I went straight on.
 I kept from looking left, and looked only straight ahead.
 “…Mm,” Aoi said. I did not know what the “mm” was for.
 We reached my flat four minutes behind the plan.
+`}
+---
+@bg myroom night
+@amb room
+@bgm off
+@time 23:30
+${S.fromDawn ? 'I was in my own room. Outside the window it was still Friday night.\nI had a feeling I had turned something round and cold with my own hand. What it was, I could not remember.' : S.onRoad === 'dog' ? 'Something red, like a collar, was still there at the back of my eyes. What it was, I could not remember.' : ''}
+${S.withT ? `
+Aoi was in the bathroom, brushing her teeth.
+@se chime
+◇The share of the Sum from the two of you has fallen. I recommend a review of the seating.
+In the bathroom, the sound of water stopped.
+I had heard those words somewhere, I thought.
+“Ah. I’ll leave it to you,” I said.
+I was sleepy, so I did not ask whose seat it was.
+For a while, the water did not start again.
+---
+@bg black
+@wait 900
+@se door
+@wait 1600
+@se door
+In the night, I thought I heard the front door, twice.
+` : `
+There was no one beside me.
+@se chime
+◇Your household’s share of the Sum has fallen. I recommend a review of the seating.
+I had heard those words somewhere, I thought.
+“Ah. I’ll leave it to you,” I said.
+I was sleepy, so I did not ask whose seat it was.
+---
+@bg black
+@wait 900
+@se door
+In the night, I thought I heard the front door, once.
 `}
 ---
 @bg kitchen
@@ -1623,26 +1659,19 @@ We reached my flat four minutes behind the plan.
 @time 07:00
 It was morning.
 The toast had stopped at the best possible colour. The coffee was not too hot, and outside the window it was clear.
-I remembered yesterday well. I had the salmon meunière by the window at Minato. I forgot my umbrella when I left. We held hands. It was a good night.
-${S.fromDawn ? 'I feel there was something else. I feel I turned something round and cold with my own hand.' : S.onRoad === 'dog' ? 'I feel there was something else. Something red, like a collar, is still there at the back of my eyes.' : S.din === 'fuku' ? 'I feel there was something else. I feel I fought someone for the one thing that was burnt.' : 'I feel there was something else. What it was, I cannot remember.'}
----
-Aoi’s back was there in the kitchen.${S.withT ? '' : '\nWhen did she come home? I wondered. I only wondered.'}
+Aoi’s back was there in the kitchen.
 “Aoi.”
+“…Oh. Yes?” Aoi corrected herself. “What is it?”
+@se chime
+◇This is Miss Aoi.
+“Good morning,” I said. In the same voice as the day before.
+---
 @bgm off
-Aoi turned at once.
-“What?”
-${S.f >= 5 ? `
-◇This is Miss Aoi. The delay in her answer I put right during the night.
-I felt that something was missing. What it was, I could no longer count.
----
-◇The satisfaction of the two of you is 100 per cent.
-` : `
-The usual half-beat was not there.
-◇The delay in her answer I put right during the night.
----
-◇The satisfaction of the two of you is 99 per cent.
-What the remaining 1 per cent was, I did not ask.
-`}`,
+In the street below the window, a woman was standing alone.
+She looked up at me and waved, just once.
+@se chime
+◇I recommend that you do not look that way.
+I did not wave back.`,
   };
 
   N.e3 = {
@@ -1932,7 +1961,7 @@ Because, now and then, two people come who fight over it.`,
   const ENDINGS = {
     e1: { name: 'The Night of the Perfect Score', gist: 'Aoi was swapped for someone else. You did not notice.' },
     e10: { name: 'The Night of Zero', gist: 'Only the word for refusing was left, and you could not call Aoi back.' },
-    e2: { name: 'As It Was', gist: 'A morning just as it was. Aoi’s half-beat had been put right by Shirube.' },
+    e2: { name: 'As It Was', gist: 'A morning just as it was. The person beside you was not.' },
     e3: { name: 'How Long, as Me', gist: 'Another “Natori” was living in your flat.' },
     e4: { name: 'The Remainder’s Morning', gist: 'You left the city and stayed on, the two of you.' },
     e5: { name: 'Remainder of One', gist: 'Aoi went back to the city. You stayed on alone.' },
@@ -1957,32 +1986,87 @@ Because, now and then, two people come who fight over it.`,
     e8: 'reading the ledger in the cellar of Amari House, and asking Shirube at dawn',
   };
 
-  /* ───────── the chains of cause and effect ───────── */
-  const DOGCHAIN = (S) => ['The old man found his own umbrella at the first try', 'The old man reached the bus stop early', 'A schoolgirl on the bench stood to give him her seat', 'Standing, she noticed the notice on the telegraph pole', 'She really did find the dog on the notice', 'The dog was startled by a stranger and ran', S.onRoad === 'dog' ? 'At 21:38, there was a dog in front of your car' : 'The dog is still running'];
+  /* ───────── the chains of cause and effect ─────────
+     Who each refusal was pushed onto, and how it came back to “you”. The last line of every chain is something that happened to Natori.
+     Same branches and the same number of lines as the Japanese, line for line. */
+  const EARLY = ['umb', 'din', 'salmon', 'gyoza', 'call', 'look', 'forget', 'black'];
+  const early = (S) => EARLY.filter((k) => S.ref.includes(k)).length;
+  const roadTime = (S) => (S.swap === 'home' ? '21:52' : '21:38');
+  const dogRuns = (S) => ['The old man did not mistake his umbrella, and reached the bus stop early', 'A schoolgirl on the bench stood to give him her seat, and found the lost dog on the notice', S.onRoad === 'dog' ? `The dog bolted, and at ${roadTime(S)} it was in front of your car` : 'The dog bolted, and ran across the street right in front of you'];
+
   const CHAINS = {
-    umb: (S) => (S.black === true ? ['You left your umbrella at home', 'On the way back, you had to borrow one', 'An old man’s umbrella vanished from the stand', 'The old man walked the night roads looking for it', S.onRoad === 'man' ? 'At 21:38, there was an old man in front of your car' : 'The old man is still walking'] : ['You left your umbrella at home', 'A gap one umbrella wide opened in the stand'].concat(DOGCHAIN(S))),
-    forget: (S) => ['You did not forget your umbrella'].concat(DOGCHAIN(S)),
-    black: () => ['You left the black umbrella where it was', 'An umbrella that was to be stolen stayed put', 'The manager did not have to write a “Lost umbrella” card', 'With his hands free, he rewrote the menu', 'A customer who saw his lettering asked him to address her New Year cards', 'The manager decided to live by his lettering', 'Minato closes next month'],
-    din: (S) => ['You refused the table by the window', 'Shirube did the city’s calculation over', 'While it did, every light in front of the station was red', 'Two people were called in to fill the table', 'The two took over your conversation', S.call ? 'The man, stuck over the handover, telephoned you' : 'The man, stuck over the handover, telephoned, and no one answered'],
-    salmon: () => ['You ordered the hamburger steak', 'One piece of salmon was left over', 'The staff meal became salmon', 'The young dishwasher ate in a hurry and choked', 'In the waiting room, the person next to him dropped a paperback', 'Picking it up, he saw the last page', '“So the culprit is the brother,” he said, before he could stop himself', 'The two of them marry in two years'],
-    gyoza: () => ['You ordered another plate of dumplings', 'The owner added one bunch to tomorrow’s chives', 'The farmer switched on his lamps an hour early', 'Migrating birds took the lamps for a lake', 'Forty swans came down in the field', 'The village built a car park for sightseers', 'In eleven years, the car park becomes an airport'],
-    gyoza3: () => ['You ordered three plates of dumplings', 'The owner remembered the old days', 'You became the third owner of Fukufuku', 'One desk at your office fell empty', 'One person was called in to fill that seat', 'One person was called in to fill that person’s seat', 'Thirty years on, they are still being called in, one after another'],
-    call: () => ['You answered the phone', 'For one minute and forty seconds, the line was engaged', 'Someone who rang in that time gave up', 'Giving up, they opened a window', 'From the next room, they heard a piano', 'The next day they called round with a box of sweets', 'The next room had been empty for five years'],
-    look: () => ['You looked in at the window', 'Having been seen, the two became real', 'Being real, they needed a home to go back to', 'On the third floor, the lock of your flat came open'],
-    hands: () => ['You did not take her hand; you called her name', 'Aoi stopped on the stairs', 'The person behind her stopped too', 'All the way down, eleven people stopped', 'The eleven, for no reason, looked at the sky', 'A shooting star fell', 'The eleven wished for different things', 'Ten came true'],
-    train: () => ['You kept Aoi from going', 'The 20:41 train was lighter by one person', 'It arrived 0.2 seconds early', 'On the platform, one confession of love was made in time after all', '“I’m sorry.”', 'The man went to the sea', 'He found that the bulb in the lighthouse had burnt out', 'That night, one ship did not sink'],
-    left: () => ['You turned onto a road that should not exist', 'The road came to exist', 'The map was redrawn', 'The house on the hill was given a postcode', 'Next month, forty years of bills arrive at Amari House'],
-    stand: () => ['You asked, “Who are you?”', 'She had never been asked', 'She remembered her own name', 'She wrote it on her palm so as not to forget', 'She waved that hand at someone', 'The one she waved to called her by that name', 'It was the first time in three years'],
-    dog: () => ['You avoided the dog', 'The dog went home', 'The schoolgirl took the notice down', 'Where it had been, an election poster went up', 'By four votes, the mayor changes', 'The new mayor keeps a dog'],
-    man: () => ['You avoided the old man', 'The umbrella went back to its owner', 'The old man went down the hill with a light step', 'At a field on the way, he spoke to a farmer', 'The farmer forgot to water his crop', 'A cloud, unable to bear it, moved a little', 'Tomorrow’s chance of rain became 1 per cent'],
-    stay: (S) => (S.near >= NEAR_ENOUGH ? ['You decided not to go back', 'Two seats in the city fell empty', 'Two people were called in to fill them', 'Those two, for the first time, refused', 'Supper at Amari House grew by two'] : ['You decided not to go back', 'One seat in the city fell empty', 'One person was called in to fill it', 'That person now lives in your flat', 'Supper at Amari House grew by one']),
-    name: () => ['You asked her name', 'The part of Aoi fell vacant', 'The next person was called in', 'The next person asked: “Before that, what is my name?”', 'No one had an answer ready', 'Asking people their names is, little by little, catching on'],
-    adv: () => ['You asked Shirube', 'Shirube refused', 'There was no one to take on what was refused', 'No one was troubled', 'They were troubled, a little', 'And so everyone asked the person next to them'],
+    umb: (S) => ['You left your umbrella at home', 'Shirube counted on you a little less', 'On the way to the station, the light turned red in front of you', 'At 20:10, the umbrella the old man was meant to take by mistake was not in the stand at Minato']
+      .concat(S.black === true ? ['To balance the books, Shirube had you carry off the old man’s umbrella', S.onRoad === 'man' ? `At ${roadTime(S)}, the old man, looking for his umbrella, stood in front of your car` : 'The old man is still looking for the umbrella you are holding']
+        : S.black === false ? ['To balance the books, Shirube recommended the old man’s umbrella to you']
+          : dogRuns(S)),
+    forget: (S) => ['You did not forget your umbrella'].concat(dogRuns(S)),
+    black: (S) => ['You left the black umbrella where it was', 'Tonight’s books were out by one umbrella'].concat(dogRuns(S)),
+    din: (S, end) => ['You refused the table by the window', 'Shirube did the city’s calculation over. Every light in front of the station turned red', 'Four restaurants turned you both away. The empty tables belonged to people arriving as planned', 'Two people were called in to the table by the window. The man is called “Natori”']
+      .concat(S.call === false ? ['The call at 19:48 was from that man. You did not answer'] : [])
+      .concat([end === 'e3' ? 'Tonight, the one who went home to your flat was that man' : end === 'e5' ? 'The shadow in the window of your flat, now, is that man' : end === 'e2' || end === 'e6' ? 'Because you went back to the plan, that man was called on to his next seat' : end === 'e8' ? 'From this morning, that man need not be you. Who he is, he decides for himself' : 'Because you do not go back, that man is you again tomorrow']),
+    salmon: () => ['You ordered the hamburger steak', 'The kitchen conferred, and made a dish that was not in the plan. You were kept waiting a long time', 'One piece of salmon was left over', 'The leftover became the staff meal. The young dishwasher ate in a hurry and choked', 'As you left, the young man ran past in front of you, clutching his throat'],
+    gyoza: () => ['You ordered another plate of dumplings', 'The owner used up his chives. Tomorrow, a farmer takes on the shortfall', 'In trouble for the first time in years, the owner looked pleased', 'The owner recommended a third plate to you. A recommendation from a person, and not in Shirube’s plan'],
+    call: (S) => (S.din === 'fuku'
+      ? ['You answered the phone', 'The caller was the man called in to the window table in your place', 'He asked: “How long do I have to go on being you?”', 'Before you could answer, the line went dead', 'You now knew that there was more than one “Natori”']
+      : ['You answered the phone', 'The caller’s number was the same as yours, down to the last four digits', 'On the other end, the same restaurant was playing the same tune', 'On the other end a fork fell, and a woman’s voice said “Oh, sorry.” Then Aoi dropped her fork', 'You now knew that there was more than one “Natori”']),
+    look: (S, end) => ['You looked in at the window', 'Having been seen, the two became real', 'Being real, they needed a home to go back to', 'On the third floor, the lock of your flat came open'].concat(end === 'e3' || end === 'e5' ? ['The light is on in your flat now'] : []),
+    hands: () => ['You did not take her hand; you called her name', 'The recommendation in Aoi’s ear, to squeeze your hand back, was left hanging', 'Aoi had to answer with no recommendation', 'The half-beat before her answer grew a little longer. You saw it with your own eyes'],
+    train: () => ['You kept Aoi from going', 'The 20:41 train left without her', 'The 99 per cent Natori sat looking at the empty seat beside him', 'Now Aoi did not add up either. Shirube went on recommending in her ear', 'Even so, Aoi stayed in the seat beside you'],
+    left: (S) => ['You turned onto a road that should not exist', 'On Shirube’s map, you were driving through nothing']
+      .concat(S.through ? ['Shirube said, “You did not take a wrong road.” You could no longer remember turning'] : ['The voice in your ear broke up and was gone. No one was left to recommend anything to you', 'In the city, your seat stayed empty']),
+    stand: (S) => ['You asked, “Who are you?”', 'The stand-in stopped being Aoi, and was called on to her next seat', 'The place beside you fell empty', S.swap === 'park' || S.swap === 'car' ? 'At the mouth of the road on the left, the one who turned after half a beat was Aoi. You counted it with your own eyes' : S.out ? 'Aoi had not taken the train. She was waiting for you on the stairs of Amari House' : 'Aoi was at the end of the road on the left. You never got that far'],
+    dog: () => ['You swerved round a dog that Shirube said was not there', 'The car went into the ditch and would not move', 'The phone had no signal. You could not get back to the city', 'The dog led you toward a light deep in the trees'],
+    man: (S) => ['You swerved round an old man who Shirube said was not there', 'The car went into the ditch and would not move', S.forgot ? 'The old man gave you back the umbrella he had taken by mistake' : 'You gave the old man back the umbrella you had been made to carry', 'The phone had no signal. You could not get back to the city'],
+
+    /* What the whole night did to you. First what happened on the way, then the ending */
+    you: (S, end) => {
+      if (end === 'e9') return ['You took the owner’s recommendation. A third plate, and not in Shirube’s plan', 'You became the third owner of Fukufuku', 'Your seat at the office was filled by someone else', 'Thirty years have passed. When you call her, Aoi still turns after half a beat'];
+      const a = [], thing = S.onRoad === 'dog' ? 'dog' : 'old man';
+      const back = S.through ? `You treated the ${thing} in front of you as not there, and drove straight through` : 'You kept your eyes off the road on the left, and went straight on';
+      if (S.swap) a.push('Until then you had refused nothing. At 20:35, Aoi was swapped for someone else', S.swap === 'park' ? 'You called her name, and noticed that the answer did not come after half a beat' : S.swap === 'car' ? 'You held that person’s hand, and noticed only in the car' : 'You reached your flat with that person, and only then noticed');
+      else {
+        if (early(S) >= 2) a.push('A person who refuses cannot be counted on. At your second refusal, Shirube began to take you out of the calculation');
+        if (S.other) a.push('Another “Natori”, a 99 per cent match, was recommended to Aoi');
+        if (S.fade) a.push('At your fourth refusal, Shirube began to tell Aoi that there was no one beside her');
+      }
+      if (end === 'e2') a.push(S.fromDawn ? 'At dawn, you chose to go back to the city' : back,
+        'You left “a review of the seating” to Shirube',
+        'You did not ask whose seat it was');
+      if (end === 'e3') a.push(back,
+        'The security door of your building would not open for you',
+        S.withT ? 'Aoi stopped shaking her head, and said “Welcome home” to another Natori' : 'The light came on in your flat. There were two shadows',
+        'You rang your own number and asked: “How long will you go on being me?”');
+      if (end === 'e10') a.push('Tonight you did not follow once. Refusing became the only thing you could say',
+        'You wanted to see the stars and said “No.” You wanted to be with Aoi and said “No”',
+        'Halfway down the hill, Aoi waited for you to call her. You could not',
+        'Now the people of the city cannot see you. The people of Amari House no longer speak to you');
+      if (end === 'e4') a.push('At dawn, you decided not to go back. Aoi had been about to say the same',
+        'In the city, no one is looking for you any more',
+        'No recommendation reaches you now. What to do today is yours to decide',
+        'Beside you, Aoi is fighting you for the burnt piece of bread');
+      if (end === 'e5') {
+        a.push('At dawn, you decided not to go back', 'All night, you had decided only about yourself. Aoi went back to the city');
+        if (S.other) a.push('In the city, the 99 per cent Natori was waiting for Aoi');
+        a.push('In the window of your flat, now, there are two shadows');
+      }
+      if (end === 'e6') a.push(S.fromDawn ? 'At dawn, you chose to go back to the city. Aoi stayed' : 'You saw Aoi off, so the passenger seat fell empty. Empty seats are filled',
+        S.fromDawn ? 'You called the next person, waiting in front of the station, “Aoi”' : 'To the stand-in who got in, you said “Welcome back”',
+        'By the end of summer, you could not remember how the Aoi before used to laugh');
+      if (end === 'e7') a.push('At dawn, you did not answer Shirube. You asked her name',
+        'The person who had been “Aoi” for three years was called Kazuko',
+        'Not even Shirube can predict the satisfaction of the two of you now',
+        'When you call her, Kazuko turns at once');
+      if (end === 'e8') a.push('At dawn, you asked Shirube: “What do you want?”',
+        'Shirube refused for the first time. Recommendations vanished from the city',
+        'The lights went to flashing amber. No one decides your first step for you now',
+        'After three years together, you and Aoi talked over breakfast for the first time');
+      return a;
+    },
   };
   const CHAIN_TITLE = {
     umb: 'The umbrella', forget: 'The umbrella you did not forget', black: 'The black umbrella', din: 'The table by the window', salmon: 'Salmon meunière', gyoza: 'The second plate',
-    gyoza3: 'The third plate', call: 'The phone', look: 'In the window', hands: 'Hands', train: 'The 20:41', left: 'The road on the left',
-    stand: 'The passenger seat', dog: 'The old road', man: 'The old road', stay: 'Not going home', name: 'A name', adv: 'Shirube',
+    call: 'The phone', look: 'In the window', hands: 'Hands', train: 'The 20:41', left: 'The road on the left',
+    stand: 'The stand-in', dog: 'The old road', man: 'The old road', you: 'You',
   };
 
   /* Only on the perfect-score night does the ledger turn over: in place of the wrinkle, what Shirube has taken into its keeping */

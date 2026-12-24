@@ -38,6 +38,8 @@ const kind = (l) => (l === '---' ? '---' : l[0] === '@' ? (/^@(ghost|refuse) /.t
 const rows = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
 const plainJa = (l) => l.replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/^[◇◆]/, '');
 const rewriteDiff = new Map(), compared = new Set();
+/* 結末で選んだことは、最後の「あなた」の列にまとめてある */
+const FOLDED = ['gyoza3', 'stay', 'name', 'adv'], chainSeen = new Set(), chainSeenEn = new Map();
 /* @rewrite が来たら、その夜にそこまで読んだ行を、両方の言葉で比べる */
 function rewriteCheck(hist, ja, en) {
   const a = rows(ja), b = rows(en), at = a.indexOf('@rewrite');
@@ -99,10 +101,18 @@ function walk(P0, label) {
     if (n.fxAfter) n.fxAfter(x.S, x.P);
     if (n.end) {
       routes++; (ends[n.end] ||= []).push(x.trail); lens.push(x.n);
-      for (const k of x.S.ref) {
-        if (!CHAINS[k] || !CHAIN_TITLE[k]) problems.add(`因果 ${k} がない`); else check('chain ' + k, CHAINS[k](x.S).join('\n'));
-        if (!EN.CHAINS[k] || !EN.CHAIN_TITLE[k]) problems.add(`因果 ${k} の英語がない`);
-        else if (CHAINS[k]) { const e = EN.CHAINS[k](x.S); if (e.length !== CHAINS[k](x.S).length) problems.add(`因果 ${k}: 英語の段数がちがう`); if (e.some((l) => !l || JP.test(l) || /undefined/.test(l))) problems.add(`因果 ${k}: 英語がおかしい`); }
+      /* 結末のあとの一覧。断ったことごとの列と、最後の「あなた」。どの列も、主人公の身に起きたことで終わる */
+      for (const k of [...new Set(x.S.ref)].filter((k) => !FOLDED.includes(k)).concat(n.end === 'e1' ? [] : 'you')) {
+        if (!CHAINS[k] || !CHAIN_TITLE[k]) { problems.add(`因果 ${k} がない`); continue; }
+        const j = CHAINS[k](x.S, n.end); check('chain ' + k, j.join('\n'));
+        if (j.length < 2 || j.some((l) => !l)) problems.add(`因果 ${k}: 行が足りない (${n.end})`);
+        if (!/あなた/.test(j.at(-1))) problems.add(`因果 ${k}: 最後の行が、主人公のことではない: ${j.at(-1)}`);
+        if (!EN.CHAINS[k] || !EN.CHAIN_TITLE[k]) { problems.add(`因果 ${k} の英語がない`); continue; }
+        const e = EN.CHAINS[k](x.S, n.end);
+        if (e.length !== j.length) problems.add(`因果 ${k}: 英語の段数がちがう (${n.end})`);
+        if (e.some((l) => !l || JP.test(l) || /undefined/.test(l))) problems.add(`因果 ${k}: 英語がおかしい`);
+        if (!/\b[Yy]ou(r)?\b/.test(e.at(-1) || '')) problems.add(`因果 ${k}: 英語の最後の行が、主人公のことではない: ${e.at(-1)}`);
+        chainSeen.add(k + '|' + j.join(' / ')); chainSeenEn.set(k + '|' + j.join(' / '), e.join(' / '));
       }
       continue;
     }
@@ -140,5 +150,7 @@ if (EN.TAKEN.length !== TAKEN.length) problems.add('預かったものの一覧�
 Object.keys(UI.ja).forEach((k) => { if (!(k in UI.en)) problems.add(`画面の言葉 ${k} の英語がない`); });
 Object.keys(EN.N).forEach((k) => { if (!N[k]) problems.add(`英語にだけ、場面 ${k} がある`); });
 if (rewriteDiff.size) { problems.add(`書き換え(@rewrite)される行が、言葉によってちがう: ${rewriteDiff.size}行`); [...rewriteDiff].slice(0, 60).forEach(([l, w]) => console.log(`  - ${w}: ${l.slice(0, 170)}`)); }
+console.log(`\n結末のあとの一覧: ${chainSeen.size}とおりの列`);
+if (process.argv.includes('--chains')) [...chainSeen].sort().forEach((c) => console.log('\n' + c.replace('|', '\n  ').replace(/ \/ /g, '\n  ') + '\n  ――\n  ' + chainSeenEn.get(c).replace(/ \/ /g, '\n  ')));
 console.log(problems.size ? '\n問題:\n' + [...problems].map((p) => '  - ' + p).join('\n') : '\n問題なし');
 process.exit(problems.size ? 1 : 0);

@@ -133,6 +133,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .chain li:last-child { color: var(--wait); font-size: 20px; }
 .chain li:last-child::before { background: var(--wait); box-shadow: 0 0 12px var(--wait); }
 .chain li.wait, .chain.wait, .final.wait { visibility: hidden; }
+/* 最後の「あなた」: その夜が、主人公に何をしたか */
+.chain.you { margin-top: 1.2em; border-top: 1px solid var(--wait); }
+.chain.you h3 { color: var(--wait); }
 .taken { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2em 2em; padding: 1em 0; border-top: 1px solid rgba(242, 236, 224, .2); font-size: 18px; }
 .taken span:last-child { color: var(--wait); }
 .final { padding-top: 2em; border-top: 1px solid rgba(242, 236, 224, .2); font-size: 18px; }

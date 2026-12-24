@@ -19,11 +19,14 @@ Then open <http://127.0.0.1:8377/>.
 
 Walks every route and reports dead ends, unreachable endings and broken text. It also
 checks that the English text has the same shape as the Japanese in every scene (same lines,
-same commands, same choices):
+same commands, same choices), and that every list on the end screen finishes on something
+that happened to the main character:
 
 ```bash
 node tools/check-routes.js
 ```
+
+Add `--chains` to print every end-screen list that can occur, in both languages.
 
 ## Deploy
 
