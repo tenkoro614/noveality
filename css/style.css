@@ -196,3 +196,11 @@ html[lang="en"] #page p { margin-bottom: .5em; hyphens: manual; }
 html[lang="en"] #page p.sys, html[lang="en"] .sys-voice { letter-spacing: .005em; }
 html[lang="en"] .choices .why, html[lang="en"] .choices .cant { letter-spacing: .01em; }
 html[lang="en"] #after .kind b { letter-spacing: .06em; }
+
+/* 英語の表紙は、題をローマ字で横に組む。裂け目は、一行目の字を斜めに切る */
+html[lang="en"] #title h1 { writing-mode: horizontal-tb; height: auto; white-space: pre; word-break: normal; font-size: min(30vh, 16vw); line-height: .92; letter-spacing: -.035em; }
+html[lang="en"] #title h1 .up { clip-path: polygon(-20% -20%, 120% -20%, 120% 10%, -20% 60%); }
+html[lang="en"] #title h1 .down { clip-path: polygon(-20% 60.5%, 120% 10.5%, 120% 130%, -20% 130%); }
+html[lang="en"] #title .sub { font-size: 15px; letter-spacing: .06em; color: var(--paper); }
+@media (max-width: 640px) { html[lang="en"] #title h1 { font-size: min(20vh, 28vw); } }
+@media (max-height: 460px) { html[lang="en"] #title h1 { font-size: min(26vh, 16vw); } }

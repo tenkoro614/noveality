@@ -8,7 +8,7 @@
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
   const ja = {
-    doc: 'しわよせ', sub: '',
+    doc: 'しわよせ', cover: 'しわよせ', sub: '',
     barLabel: '読書の操作', titleLabel: '表紙', afterLabel: 'しわ寄せ帳', langLabel: 'ことば',
     log: '読み返す', skip: '既読を早送り', auto: '自動', mute: '音を消す', unmute: '音を出す', home: '表紙へ',
     cont: 'つづきから', start: 'はじめから', ends: '結末', set: '文字と音', note: '音を出して、お読みください。', close: '閉じる',
@@ -35,7 +35,7 @@
   };
 
   const en = {
-    doc: 'Shiwayose', sub: 'SHIWAYOSE · the wrinkle',
+    doc: 'Shiwayose', cover: 'Shiwa\nyose', sub: 'The wrinkle',
     barLabel: 'Reading controls', titleLabel: 'Title page', afterLabel: 'The wrinkle ledger', langLabel: 'Language',
     log: 'Log', skip: 'Skip read', auto: 'Auto', mute: 'Mute', unmute: 'Unmute', home: 'Title',
     cont: 'Continue', start: 'Start', ends: 'Endings', set: 'Settings', note: 'Best read with the sound on.', close: 'Close',

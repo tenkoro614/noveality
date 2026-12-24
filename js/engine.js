@@ -339,6 +339,7 @@
   function applyLang() {
     document.documentElement.lang = lang; document.title = t('doc');
     [['b-log', 'log'], ['b-skip', 'skip'], ['b-auto', 'auto'], ['b-home', 'home'], ['m-cont', 'cont'], ['m-new', 'start'], ['m-set', 'set'], ['sheet-x', 'close'], ['note', 'note'], ['sub', 'sub']].forEach(([id, k]) => { $(id).textContent = t(k); });
+    const h1 = document.querySelector('#title h1'); h1.setAttribute('aria-label', t('doc')); h1.querySelectorAll('span').forEach((s) => { s.textContent = t('cover'); });
     $('m-ends').firstChild.textContent = t('ends') + ' '; $('sub').hidden = !t('sub');
     $('bar').setAttribute('aria-label', t('barLabel')); $('title').setAttribute('aria-label', t('titleLabel')); $('after').setAttribute('aria-label', t('afterLabel'));
     ['ja', 'en'].forEach((l) => $('l-' + l).setAttribute('aria-pressed', l === lang));
