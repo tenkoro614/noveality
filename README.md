@@ -1,7 +1,7 @@
 # しわよせ (Shiwayose)
 
-A sound novel that runs in the browser. In a city where everything is recommended to you,
-what happens to the people who say no?
+A sound novel that runs in the browser, in Japanese and English. In a city where everything
+is recommended to you, what happens to the people who say no?
 
 Play: <https://noveality.web.app>
 
@@ -17,7 +17,9 @@ Then open <http://127.0.0.1:8377/>.
 
 ## Check the story
 
-Walks every route and reports dead ends, unreachable endings and broken text:
+Walks every route and reports dead ends, unreachable endings and broken text. It also
+checks that the English text has the same shape as the Japanese in every scene (same lines,
+same commands, same choices):
 
 ```bash
 node tools/check-routes.js
@@ -34,7 +36,9 @@ firebase deploy --only hosting
 ## Layout
 
 - `index.html`, `css/style.css`: the page
-- `js/story.js`: the script, as data (scenes, choices, endings)
+- `js/story.js`: the script, as data (scenes, choices, endings), in Japanese. What each choice does lives here
+- `js/story.en.js`: the English text only, scene for scene and line for line
+- `js/ui.js`: the words of the interface in both languages
 - `js/engine.js`: reading, choices, saving
 - `js/scenes.js`: the backgrounds, drawn on a canvas
 - `js/sound.js`: music, ambience and effects, all synthesised in the browser

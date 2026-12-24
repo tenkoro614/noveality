@@ -2,8 +2,11 @@
    使い方: node tools/check-routes.js */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8');
+vm.runInThisContext(read('ui.js'));
 vm.runInThisContext(read('story.js'));
-const { N, D, pick, first, newState, ENDINGS, CHAINS, CHAIN_TITLE } = globalThis.NOVEL;
+vm.runInThisContext(read('story.en.js'));
+const { N, D, pick, first, newState, ENDINGS, CHAINS, CHAIN_TITLE, HINTS, TAKEN } = globalThis.NOVEL;
+const EN = globalThis.NOVEL_EN, UI = globalThis.UI;
 
 const block = (src, start) => { const s = src.slice(src.indexOf(start)); return s.slice(0, s.indexOf('\n  };')); };
 const keys = (src, start) => [...block(src, start).matchAll(/^ {4}(\w+)[(:]/gm)].map((m) => m[1]);
@@ -28,6 +31,54 @@ function check(id, text) {
   return n;
 }
 
+/* 英語版は、言葉だけを差し替える。場面ごとに、行の数・種類・命令・ページの切れ目・選択肢の数が
+   日本語と同じかを確かめる。書き換えられる行(@rewrite)が両方の言葉で同じかも見る */
+const JP = /[\u3040-\u30ff\u3400-\u9fff「」『』、。◯〇]/;
+const kind = (l) => (l === '---' ? '---' : l[0] === '@' ? (/^@(ghost|refuse) /.test(l) ? l.split(' ')[0] : l) : l[0] === '◇' || l[0] === '◆' ? l[0] : 'text');
+const rows = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
+const plainJa = (l) => l.replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/^[◇◆]/, '');
+const rewriteDiff = new Map(), compared = new Set();
+/* @rewrite が来たら、その夜にそこまで読んだ行を、両方の言葉で比べる */
+function rewriteCheck(hist, ja, en) {
+  const a = rows(ja), b = rows(en), at = a.indexOf('@rewrite');
+  const pairs = [[a.slice(0, at), b.slice(0, at)]];
+  for (let h = hist; h; h = h.prev) pairs.push([h.a, h.b]);
+  for (const [x, y] of pairs) for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    const k = kind(x[i]); if (k !== 'text' && k !== '◇' && k !== '◆') continue;
+    const key = x[i] + ' / ' + y[i]; if (compared.has(key)) continue; compared.add(key);
+    const p = UI.ja.rewrite.test(plainJa(x[i])), q = UI.en.rewrite.test(y[i].replace(/^[◇◆]/, ''));
+    if (p !== q) rewriteDiff.set(key, p ? '日本語だけ書き換わる' : '英語だけ書き換わる');
+  }
+}
+function same(where, ja, en) {
+  const a = rows(ja), b = rows(en);
+  if (a.length !== b.length) { problems.add(`${where}: 英語の行数がちがう (日 ${a.length} / 英 ${b.length})`); }
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    if (kind(a[i]) !== kind(b[i])) { problems.add(`${where}: ${i + 1}行目の種類がちがう「${a[i].slice(0, 24)}」/「${b[i].slice(0, 32)}」`); break; }
+  }
+  for (const l of b) if (JP.test(l)) problems.add(`${where}: 英語に日本語が残っている「${l.slice(0, 40)}」`);
+  for (const bad of ['undefined', 'NaN', '[object', '${']) if (en.includes(bad)) problems.add(`${where}: 英語の本文に「${bad}」`);
+}
+function sameChoice(id, c, cx, d) {
+  if (!cx) { problems.add(`${id}: 英語に選択肢がない`); return; }
+  if (c.opts.length !== cx.opts.length) problems.add(`${id}: 英語の選択肢の数がちがう (日 ${c.opts.length} / 英 ${cx.opts.length})`);
+  c.opts.forEach((o, i) => {
+    const w = cx.opts[i]; if (w == null) return;
+    const t = typeof w === 'string' ? w : w.t;
+    if (!t || JP.test(t)) problems.add(`${id}: 英語の選択肢 ${i + 1} がおかしい「${t}」`);
+    if (!!o.by !== !!(w && w.by)) problems.add(`${id}: 選択肢 ${i + 1} の「誰のおすすめか」が、片方にしかない`);
+  });
+  if (!!c.ask !== !!cx.ask) problems.add(`${id}: 「訊く」が、片方にしかない`);
+  if (c.ask && cx.ask) same(id + ' 訊く', c.ask, cx.ask);
+  if (!!c.askT !== !!cx.askT) problems.add(`${id}: 訊くの見出しが、片方にしかない`);
+  if (!!c.why !== !!cx.why) problems.add(`${id}: 理由が、片方にしかない`);
+  if (c.why && cx.why) {
+    if (c.why.length !== cx.why.length) problems.add(`${id}: 理由の数がちがう`);
+    if (!!c.why[d] !== !!cx.why[d]) problems.add(`${id}: 段階${d}の理由が、片方にしかない`);
+    if (cx.why[d] && JP.test(cx.why[d])) problems.add(`${id}: 英語の理由に日本語`);
+  }
+}
+
 function walk(P0, label) {
   const ends = {}, lens = [], seen = new Set(), depth = {};
   const stack = [{ id: first(P0), S: newState(), P: clone(P0), n: 0, c: 0, trail: [] }];
@@ -37,11 +88,22 @@ function walk(P0, label) {
     if (!n) { problems.add(`${label}: 場面 ${x.id} がない (${x.trail.join(' > ')})`); continue; }
     seen.add(x.id); x.S.node = x.id;
     if (n.enter) n.enter(x.S, x.P);
-    x.n += check(x.id, n.text(x.S, x.P));
+    const ja = n.text(x.S, x.P), X = EN.N[x.id];
+    x.n += check(x.id, ja);
+    if (!X) problems.add(`場面 ${x.id} の英語がない`);
+    else {
+      const en = X.text(x.S, x.P); same(x.id, ja, en); check(x.id + ' (英)', en.replace(/^@(ghost|refuse) .*$/gm, ''));
+      if (ja.includes('@rewrite')) rewriteCheck(x.hist, ja, en);
+      x.hist = { prev: x.hist, a: rows(ja), b: rows(en) };
+    }
     if (n.fxAfter) n.fxAfter(x.S, x.P);
     if (n.end) {
       routes++; (ends[n.end] ||= []).push(x.trail); lens.push(x.n);
-      for (const k of x.S.ref) { if (!CHAINS[k] || !CHAIN_TITLE[k]) problems.add(`因果 ${k} がない`); else check('chain ' + k, CHAINS[k](x.S).join('\n')); }
+      for (const k of x.S.ref) {
+        if (!CHAINS[k] || !CHAIN_TITLE[k]) problems.add(`因果 ${k} がない`); else check('chain ' + k, CHAINS[k](x.S).join('\n'));
+        if (!EN.CHAINS[k] || !EN.CHAIN_TITLE[k]) problems.add(`因果 ${k} の英語がない`);
+        else if (CHAINS[k]) { const e = EN.CHAINS[k](x.S); if (e.length !== CHAINS[k](x.S).length) problems.add(`因果 ${k}: 英語の段数がちがう`); if (e.some((l) => !l || JP.test(l) || /undefined/.test(l))) problems.add(`因果 ${k}: 英語がおかしい`); }
+      }
       continue;
     }
     if (!n.choice) {
@@ -52,10 +114,11 @@ function walk(P0, label) {
     if (!c.opts.length) problems.add(`${x.id}: 選択肢が空`);
     if (c.opts.some((o) => o.rec) && !(c.why && c.why[d])) problems.add(`${x.id}: 段階${d}の理由がない`);
     if (c.ask) check(x.id + ' 訊く', c.ask);
+    if (X) { const cx = X.choice ? X.choice(x.S, x.P) : null; sameChoice(x.id, c, cx, d); if (c.ask && cx && cx.ask) x.hist = { prev: x.hist, a: rows(c.ask), b: rows(cx.ask) }; }
     for (let i = 0; i < c.opts.length; i++) {
       const S = clone(x.S), P = clone(x.P), o = n.choice(S, P).opts[i];
       pick(o, S, P);
-      stack.push({ id: val(o.go, S, P), S, P, n: x.n, trail: x.trail.concat(o.t) });
+      stack.push({ id: val(o.go, S, P), S, P, n: x.n, hist: x.hist, trail: x.trail.concat(o.t) });
     }
   }
   lens.sort((a, b) => a - b);
@@ -71,5 +134,11 @@ const c = walk({ ...base, pro: 3, runs: 11, ends: { e1: 1, e2: 1, e3: 1 }, asked
 const all = new Set([...a.seen, ...b.seen, ...c.seen]);
 Object.keys(N).forEach((k) => { if (!all.has(k)) problems.add(`場面 ${k} に誰も届かない`); });
 ENDINGS.forEach((e) => { if (typeof e.good !== 'boolean' || !e.gist) problems.add(`結末 ${e.id} に、種類か一行がない`); else check('結末 ' + e.id, e.gist); if (!a.ends[e.id]) problems.add(`結末 ${e.id} に、一周目で届かない`); if (!b.ends[e.id] || !c.ends[e.id]) problems.add(`結末 ${e.id} に、周回後に届かない`); });
+ENDINGS.forEach((e) => { const x = EN.ENDINGS[e.id]; if (!x || !x.name || !x.gist || JP.test(x.name + x.gist)) problems.add(`結末 ${e.id} の英語がない`); if (!EN.HINTS[e.id]) problems.add(`結末 ${e.id} の、英語のおすすめがない`); });
+HINTS.forEach(([id]) => { if (!EN.HINTS[id]) problems.add(`おすすめ ${id} の英語がない`); });
+if (EN.TAKEN.length !== TAKEN.length) problems.add('預かったものの一覧の、英語の数がちがう');
+Object.keys(UI.ja).forEach((k) => { if (!(k in UI.en)) problems.add(`画面の言葉 ${k} の英語がない`); });
+Object.keys(EN.N).forEach((k) => { if (!N[k]) problems.add(`英語にだけ、場面 ${k} がある`); });
+if (rewriteDiff.size) { problems.add(`書き換え(@rewrite)される行が、言葉によってちがう: ${rewriteDiff.size}行`); [...rewriteDiff].slice(0, 60).forEach(([l, w]) => console.log(`  - ${w}: ${l.slice(0, 170)}`)); }
 console.log(problems.size ? '\n問題:\n' + [...problems].map((p) => '  - ' + p).join('\n') : '\n問題なし');
 process.exit(problems.size ? 1 : 0);

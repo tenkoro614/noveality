@@ -176,3 +176,20 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ── ことば ── */
+.lang { display: flex; gap: .4em; margin-top: 1em; font-family: var(--maru); font-size: 14px; }
+.lang button { padding: .28em .9em; border: 1px solid rgba(242, 236, 224, .3); border-radius: 99px; color: var(--dim); }
+.lang button[aria-pressed="true"] { border-color: var(--go); color: var(--go); }
+.lang button:hover { color: #fff; }
+#title .menu-items + .lang { margin-top: 1.1em; }
+#title .sub { margin: 0 0 .9em; font-family: var(--maru); font-size: 13px; letter-spacing: .18em; color: var(--dim); }
+.set > span { font-family: var(--maru); }
+.set .lang { margin-top: 0; }
+
+/* 英語は、行が長く折り返すので、行間をつめ、段落のあいだを少しあける */
+html[lang="en"] #page { line-height: 1.6; line-break: auto; }
+html[lang="en"] #page p { margin-bottom: .5em; hyphens: manual; }
+html[lang="en"] #page p.sys, html[lang="en"] .sys-voice { letter-spacing: .005em; }
+html[lang="en"] .choices .why, html[lang="en"] .choices .cant { letter-spacing: .01em; }
+html[lang="en"] #after .kind b { letter-spacing: .06em; }

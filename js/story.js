@@ -2142,5 +2142,5 @@ ${P.ends && P.ends.e1 ? `
     return String(n);
   }
 
-  root.NOVEL = { N, D, pick, grip, first, kindOf, newState, looped, ENDINGS, HINTS, CHAINS, CHAIN_TITLE, TAKEN, kanji, readyForE8 };
+  root.NOVEL = { N, D, pick, grip, first, kindOf, newState, looped, ENDINGS, HINTS, CHAINS, CHAIN_TITLE, TAKEN, kanji, readyForE8, roadThing, NEAR_ENOUGH };
 })(typeof window !== 'undefined' ? window : globalThis);

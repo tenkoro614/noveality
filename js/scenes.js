@@ -263,8 +263,9 @@
         if (tag) {
           const x0 = x - h * .21, x1 = x + h * .21, y0 = foot - h * 1.06, y1 = foot + 2, n = h * .08, c = '#8fe0cf';
           [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(([px, py, sx, sy]) => { line(g, px, py, px + n * sx, py, c, 1.4); line(g, px, py, px, py + n * sy, c, 1.4); });
-          const fs = Math.max(Math.round(h * .12), 10), w = fs * 2.9, hh = fs * 1.5; rect(g, x - w / 2, y0 - hh - 3, w, hh, c);
-          g.font = `700 ${fs}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#06231d'; g.fillText('葵様', x, y0 - hh / 2 - 2.5);
+          const fs = Math.max(Math.round(h * .12), 10), hh = fs * 1.5, lab = LG === 'en' ? 'Miss Aoi' : '葵様'; g.font = `700 ${fs}px sans-serif`;
+          const w = Math.max(fs * 2.9, g.measureText(lab).width + fs * .9); rect(g, x - w / 2, y0 - hh - 3, w, hh, c);
+          g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#06231d'; g.fillText(lab, x, y0 - hh / 2 - 2.5);
         }
       }
     },
@@ -337,7 +338,7 @@
         vgrad(c, [[0, '#1f1614'], [.62, '#4b3527'], [.63, '#1f130f'], [1, '#0c0706']]);
         rect(c, W * .28, H * .08, W * .44, H * .33, '#6b4a2c'); rect(c, W * .295, H * .1, W * .41, H * .29, '#1c3a30');
         c.strokeStyle = 'rgba(232,236,222,.85)'; c.lineWidth = 1; line(c, W * .5, H * .13, W * .5, H * .36, 'rgba(232,236,222,.5)', 1);
-        c.font = `${Math.round(Math.min(H * .055, W * .034))}px sans-serif`; c.fillStyle = 'rgba(236,240,228,.9)'; c.textAlign = 'center'; c.fillText('カレー', W * .397, H * .185); c.fillText('冷やし中華', W * .603, H * .185);
+        c.font = `${Math.round(Math.min(H * .055, W * .034) * (LG === 'en' ? .78 : 1))}px sans-serif`; c.fillStyle = 'rgba(236,240,228,.9)'; c.textAlign = 'center'; c.fillText(LG === 'en' ? 'Curry' : 'カレー', W * .397, H * .185); c.fillText(LG === 'en' ? 'Cold noodles' : '冷やし中華', W * .603, H * .185);
         [.36, .565].forEach((x) => { for (let k = 0; k < 3; k++) { const X = W * x + k * W * .03, Y = H * .25, s = H * .05; const L = (a1, b1, a2, b2) => line(c, X + a1 * s, Y + b1 * s, X + a2 * s, Y + b2 * s, 'rgba(236,240,228,.85)', 1); L(0, 0, .9, 0); L(.45, 0, .45, 1); L(.45, .5, .85, .5); L(.15, .5, .15, 1); L(-.05, 1, .95, 1); } });
         poly(c, [[W * .14, H * .7], [W * .86, H * .7], [W * 1.02, H * .98], [-W * .02, H * .98]], '#6b4427'); poly(c, [[-W * .02, H * .98], [W * 1.02, H * .98], [W * 1.02, H], [-W * .02, H]], '#2a170d');
         for (let i = 0; i < 6; i++) { c.fillStyle = 'rgba(238,230,212,.75)'; c.beginPath(); c.ellipse(W * (.2 + i * .12), H * (.79 + (i % 2) * .06), W * .035, H * .014, 0, 0, TAU); c.fill(); }
@@ -491,6 +492,7 @@ vec2 q=v-.5;c*=1.-dot(q,q)*.75;c*=k;c+=(h(floor(v*r)+fract(t)*61.)-.5)*.022;
 float L=30.;c=floor(c*L+by(floor(v*r)))/L;gl_FragColor=vec4(c,1.);}`;
 
   let cv, gl, prog, loc = {}, texA, texB, flat, cur, prev, gc, gp;
+  let LG = 'ja';   /* 絵の中の文字のことば */
   let spec = 'black', name = 'black', args = [], t0 = 0, mixT = 1, last = 0, d = 0, dNow = 0, dim = .5, dimNow = .5, shake = 0, state = {}, still = false, dirtyPrev = false;
 
   function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
@@ -542,6 +544,7 @@ float L=30.;c=floor(c*L+by(floor(v*r)))/L;gl_FragColor=vec4(c,1.);}`;
     },
     set(s) { if (s === spec) return; spec = s; const p = s.split(/\s+/); gp.drawImage(cur, 0, 0); dirtyPrev = true; const same = p[0] === name; name = p[0]; args = p.slice(1); mixT = same ? .6 : 0; t0 = performance.now(); },
     warp(v) { d = v; }, dim(v) { dim = v; }, shake() { shake = 1; }, state(o) { state = o; },
+    lang(l) { if (l !== LG) { LG = l; cacheMap.clear(); } },
     names: Object.keys(S),
   };
 })();

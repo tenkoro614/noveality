@@ -4,15 +4,21 @@
 */
 (function () {
   const { N, D, pick, grip, first, kindOf, newState, ENDINGS, HINTS, CHAINS, CHAIN_TITLE, TAKEN, kanji } = window.NOVEL;
+  const EN = window.NOVEL_EN, UI = window.UI;
   const $ = (id) => document.getElementById(id);
   const app = $('app'), page = $('page'), clock = $('clock'), after = $('after'), sheet = $('sheet'), sheetBody = $('sheet-body');
   const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ── 周をまたぐ記録 ── */
   const KEY = 'shiwayose.v1';
-  const fresh = () => ({ runs: 0, ends: {}, asked: {}, read: {}, last: null, vote: null, ledger: false, freed: false, pro: 0, cont: null, opt: { speed: 34, vol: 80, size: 100, mute: false } });
-  let P = fresh();
-  try { const raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw) P = Object.assign(fresh(), raw, { opt: Object.assign(fresh().opt, raw.opt) }); } catch (e) { /* 保存できない環境でも読める */ }
+  const fresh = () => ({ runs: 0, ends: {}, asked: {}, read: {}, last: null, vote: null, ledger: false, freed: false, pro: 0, cont: null, opt: { speed: 34, vol: 80, size: 100, mute: false, lang: null } });
+  let P = fresh(), hadSave = false;
+  try { const raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw) { hadSave = true; P = Object.assign(fresh(), raw, { opt: Object.assign(fresh().opt, raw.opt) }); } } catch (e) { /* 保存できない環境でも読める */ }
+  /* ことば。前から読んでいる人は日本語のまま、はじめての人はブラウザの言葉に合わせる */
+  if (!UI[P.opt.lang]) P.opt.lang = hadSave || /^ja\b/i.test(navigator.language || 'ja') ? 'ja' : 'en';
+  let lang = P.opt.lang;
+  const en = () => lang === 'en';
+  const t = (k, ...a) => { const v = UI[lang][k]; return typeof v === 'function' ? v(...a) : v; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* 同上 */ } };
 
   let S = newState(), env = {}, log = [], run = 0;
@@ -50,14 +56,15 @@
   function type(units, speed) {
     return new Promise((done) => {
       let i = 0, next = performance.now(), alive = true;
+      const ps = t('pause');
       const finish = () => { if (!alive) return; alive = false; typing = null; units.forEach(([b]) => b.classList.add('on')); done(); };
       typing = finish;
       if (speed <= 0) return finish();
       const step = (now) => {
         if (!alive) return;
         while (i < units.length && now >= next) {
-          const ch = units[i][1]; units[i][0].classList.add('on'); i++;
-          next += speed * ('。!?'.includes(ch) ? 7 : ch === '、' ? 4 : ch === '…' ? 5 : 1);
+          const ch = units[i][1], nx = units[i + 1] ? units[i + 1][1] : ' '; units[i][0].classList.add('on'); i++;
+          next += speed * (ps.long.includes(ch) && !/[0-9A-Za-z]/.test(nx) ? 7 : ps.mid.includes(ch) && !/[0-9]/.test(nx) ? 4 : ps.dots.includes(ch) ? 5 : 1);
         }
         if (i >= units.length) finish(); else requestAnimationFrame(step);
       };
@@ -74,7 +81,6 @@
     });
   }
 
-  const BLAND = ['信号は、青だった。', '鮭のムニエルは、おいしかった。', '何も、困らなかった。', 'いい夜だった。'];
   async function command(line, me) {
     const [c, ...rest] = line.slice(1).split(' '), arg = rest.join(' ').trim();
     if (c === 'bg') { env.bg = arg; Stage.set(arg); }
@@ -85,7 +91,7 @@
     else if (c === 'shake') Stage.shake();
     else if (c === 'wait') { if (!skipOn) await click(+arg); }
     else if (c === 'auto') { forced = arg === 'on'; app.classList.toggle('forced', forced); }
-    else if (c === 'rewrite') { let k = 0; log.forEach((l) => { if (!l.did && /福々|餃子|ニラ|焦げ|中華|満席|電話|名取です|犬|老人|左|山のほう|[葵僕]のグラス|人ごみ|謝らなかった|ぶつか|計算から外|お一人様|合う人|名取さんっていう|パーセント」|離れないで/.test(l.t)) l.t = BLAND[k++ % BLAND.length]; }); }
+    else if (c === 'rewrite') { let k = 0; const bland = t('bland'); log.forEach((l) => { if (!l.did && (UI.ja.rewrite.test(l.t) || UI.en.rewrite.test(l.t))) l.t = bland[k++ % bland.length]; }); }
     else if (c === 'ghost' || c === 'refuse') await ghost(arg, me, c === 'refuse');
   }
 
@@ -102,7 +108,7 @@
       page.append(p);
       if (page.scrollHeight > page.clientHeight + 2 && page.children.length > 1) { page.textContent = ''; page.append(p); }
       log.push({ t: plain(line) });
-      await type(units, skipOn || P.opt.speed <= 0 ? 0 : P.opt.speed);
+      await type(units, skipOn || P.opt.speed <= 0 ? 0 : P.opt.speed * t('pace'));
       if (me !== run) return;
       P.read[id] = 1;
       let j = i + 1; while (j < lines.length && lines[j][0] === '@') j++;
@@ -125,10 +131,10 @@
     if (o.rec && (d < 4 || why)) {
       b.className = 'is-rec';
       const w = document.createElement('span'); w.className = 'why';
-      const em = document.createElement('em'); em.textContent = 'おすすめ';
+      const em = document.createElement('em'); em.textContent = UI[lang].rec;
       w.append(em, why || ''); b.append(w);
     }
-    if (o.by) { const w = document.createElement('span'); w.className = 'why'; const em = document.createElement('em'); em.className = 'by'; em.textContent = o.by + 'のおすすめ'; w.append(em); b.append(w); }
+    if (o.by) { const w = document.createElement('span'); w.className = 'why'; const em = document.createElement('em'); em.className = 'by'; em.textContent = o.byT || UI[lang].by(o.by); w.append(em); b.append(w); }
     b.dataset.t = o.t;
     li.append(b);
     return { li, b, t };
@@ -150,8 +156,8 @@
       const draw = (i) => {
         if (left[i] < 1 || hard < 2 || opts[i].rec || opts[i].ask) return;
         const { b, t } = items[i], full = opts[i].t, n = left[i];
-        t.textContent = n > 1 ? full.slice(0, Math.ceil(full.length * (hard - n + 1) / hard)) + '……' : full;
-        b.classList.toggle('mute', n > 1); b.setAttribute('aria-label', n > 1 ? `${full}。声が出ない。あと${n}回` : full);
+        t.textContent = n > 1 ? full.slice(0, Math.ceil(full.length * (hard - n + 1) / hard)) + (en() ? '…' : '……') : full;
+        b.classList.toggle('mute', n > 1); b.setAttribute('aria-label', n > 1 ? UI[lang].cantAria(full, n) : full);
       };
       const choose1 = (i, auto) => {
         if (!picker || (!auto && performance.now() - born < 380)) return;
@@ -159,8 +165,8 @@
         end(opts[i], auto);
       };
       opts.forEach((o, i) => {
-        const it = choiceItem(o, i, o.rec && secs ? 'お返事がなければ、こちらで決めます' : why, d);
-        if (hard > 1 && !o.rec && !o.ask) { const c = document.createElement('span'); c.className = 'cant'; c.textContent = '声が、出ない。もう一度'; it.b.append(c); }
+        const it = choiceItem(o, i, o.rec && secs ? UI[lang].timed : why, d);
+        if (hard > 1 && !o.rec && !o.ask) { const c = document.createElement('span'); c.className = 'cant'; c.textContent = UI[lang].cant; it.b.append(c); }
         it.b.addEventListener('click', (e) => { e.stopPropagation(); choose1(i); });
         btns.push(it.b); items.push(it); ul.append(it.li); draw(i);
       });
@@ -185,7 +191,7 @@
   async function ghost(arg, me, refuse) {
     const [a, b] = arg.split('|');
     const ul = document.createElement('ul'); ul.className = 'choices ghost';
-    const A = choiceItem({ t: a, rec: !refuse }, 0, '確認は省略されました', 0), B = choiceItem({ t: b }, 1, '', 0);
+    const A = choiceItem({ t: a, rec: !refuse }, 0, t('skipped'), 0), B = choiceItem({ t: b }, 1, '', 0);
     const [won, lost] = refuse ? [B, A] : [A, B];
     [A, B].forEach((x) => { x.b.tabIndex = -1; ul.append(x.li); });
     page.querySelectorAll('.next').forEach((n) => n.classList.remove('next', 'turn'));
@@ -208,7 +214,8 @@
       syncWarp();
       page.textContent = '';
       if (n.end) { S.end = n.end; if (n.end === 'e8') syncWarp(); }
-      await say(parse(n.text(S, P)), me);
+      const X = en() && EN.N[id] ? EN.N[id] : null;   /* 英語は言葉だけを差し替える。何が起きるかは story.js のまま */
+      await say(parse((X || n).text(S, P)), me);
       if (me !== run) return;
       if (n.fxAfter) n.fxAfter(S, P);
       if (n.end) { finish(n.end, me); return; }
@@ -216,21 +223,21 @@
 
       let asked = false, picked = null, taken = false;
       while (!picked) {
-        const c = n.choice(S, P), d = D(S);
-        const opts = c.opts.slice();
-        if (c.ask && !asked) opts.push({ t: c.askT || (d >= 4 ? 'なぜ戻すのか、訊く' : 'なぜ勧めるのか、訊く'), ask: true });
+        const c = n.choice(S, P), cx = X ? X.choice(S, P) : c, d = D(S);
+        const opts = X ? c.opts.map((o, i) => { const w = cx.opts[i]; return Object.assign({}, o, typeof w === 'string' ? { t: w } : { t: w.t, byT: w.by }); }) : c.opts.slice();
+        if (c.ask && !asked) opts.push({ t: cx.askT || (d >= 4 ? t('askBack') : t('ask')), ask: true });
         const keep = skipOn; setSkip(false);
-        const res = await choose(opts, c.why ? c.why[d] : '', grip(S));
+        const res = await choose(opts, cx.why ? cx.why[d] : '', grip(S));
         if (me !== run || !res) return;
         const o = res.o; taken = res.auto;
         if (keep) setSkip(true);
         Sound.se(o.rec || o.ask || d >= 4 ? 'select' : 'refuse');
         log.push({ t: '— ' + o.t, did: true });
         page.textContent = '';
-        if (o.ask) { asked = true; P.asked[id] = 1; save(); await say(parse(c.ask), me); if (me !== run) return; } else picked = o;
+        if (o.ask) { asked = true; P.asked[id] = 1; save(); await say(parse(cx.ask), me); if (me !== run) return; } else picked = o;
       }
       pick(picked, S, P);
-      if (taken) { await say(parse('◇お返事が、ございませんでしたので。\n◇こちらで、決めておきました。'), me); if (me !== run) return; }
+      if (taken) { await say(parse(t('autoPicked')), me); if (me !== run) return; }
       log.push({ brk: true, t: '' });
       id = val(picked.go, S, P);
     }
@@ -259,27 +266,27 @@
     if (end !== 'e8') { Sound.bgm('theme'); Sound.amb('silence'); }
 
     const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
-    const box = el('div', 'in'), E = ENDINGS.find((e) => e.id === end), name = E.name;
-    const kind = el('p', 'kind ' + (E.good ? 'good' : 'bad')); kind.append(el('b', '', kindOf(E)), el('span', '', E.gist));
-    box.append(el('p', 'no', `七月の金曜日、第${kanji(P.runs)}夜`), el('h2', '', name), kind);
+    const box = el('div', 'in'), E = ENDINGS.find((e) => e.id === end), EX = en() ? EN.ENDINGS[end] : E, name = EX.name;
+    const kind = el('p', 'kind ' + (E.good ? 'good' : 'bad')); kind.append(el('b', '', en() ? EN.kindOf(E) : kindOf(E)), el('span', '', EX.gist));
+    box.append(el('p', 'no', t('night', P.runs, kanji(P.runs))), el('h2', '', name), kind);
     const steps = [];
     if (end === 'e1') {
-      box.append(el('p', 'lead', 'あなたが断ったものは、ありません。今夜、お預かりしたものは、次のとおりです。'));
-      TAKEN.forEach(([a, b]) => { const r = el('div', 'taken chain-row'); r.append(el('span', '', a), el('span', '', b)); r.classList.add('chain', 'wait'); r.classList.remove('chain'); r.style.visibility = 'hidden'; box.append(r); steps.push(() => { r.style.visibility = ''; return r; }); });
+      box.append(el('p', 'lead', t('nothingRefused')));
+      (en() ? EN.TAKEN : TAKEN).forEach(([a, b]) => { const r = el('div', 'taken chain-row'); r.append(el('span', '', a), el('span', '', b)); r.classList.add('chain', 'wait'); r.classList.remove('chain'); r.style.visibility = 'hidden'; box.append(r); steps.push(() => { r.style.visibility = ''; return r; }); });
     } else {
       const keys = [...new Set(S.ref)].filter((k) => CHAINS[k]);
       const nos = keys.filter((k) => k !== 'gyoza3').length; /* 三皿目は、断ったのではなく、店主に乗った */
-      box.append(el('p', 'lead', nos ? `あなたが断ったもの、${kanji(nos)}つ。その、しわ寄せです。` : 'しわ寄せは、ありません。'));
+      box.append(el('p', 'lead', nos ? t('refused', nos, kanji(nos)) : t('noWrinkle')));
       keys.forEach((k) => {
-        const c = el('section', 'chain'); c.append(el('h3', '', CHAIN_TITLE[k])); const ol = el('ol'); c.append(ol); c.classList.add('wait'); box.append(c);
-        CHAINS[k](S).forEach((t, i) => { const li = el('li', 'wait', t); ol.append(li); steps.push(() => { if (!i) c.classList.remove('wait'); li.classList.remove('wait'); return li; }); });
+        const c = el('section', 'chain'); c.append(el('h3', '', (en() ? EN.CHAIN_TITLE : CHAIN_TITLE)[k])); const ol = el('ol'); c.append(ol); c.classList.add('wait'); box.append(c);
+        (en() ? EN.CHAINS : CHAINS)[k](S).forEach((tx, i) => { const li = el('li', 'wait', tx); ol.append(li); steps.push(() => { if (!i) c.classList.remove('wait'); li.classList.remove('wait'); return li; }); });
       });
     }
     const fin = el('div', 'final wait'), rec = end !== 'e8';
-    if (rec) fin.append(el('p', 'sys-voice', 'もう一度、はじめからお読みになることを、おすすめします。'));
+    if (rec) fin.append(el('p', 'sys-voice', t('again')));
     const ul = el('ul', 'choices');
-    const opts = rec ? [{ t: 'はじめから読む', rec: true, go: begin }, { t: '表紙へ戻る', go: home }] : [{ t: 'もう一度、あの夜へ', go: begin }, { t: '本を閉じる', go: home }];
-    opts.forEach((o, i) => { const { li, b } = choiceItem(o, i, rec ? '満足度予測 97%' : '', rec ? 0 : 4); b.addEventListener('click', (e) => { e.stopPropagation(); Sound.se('select'); o.go(); }); ul.append(li); });
+    const opts = rec ? [{ t: t('readAgain'), rec: true, go: begin }, { t: t('backHome'), go: home }] : [{ t: t('thatNight'), go: begin }, { t: t('closeBook'), go: home }];
+    opts.forEach((o, i) => { const { li, b } = choiceItem(o, i, rec ? t('predicted') : '', rec ? 0 : 4); b.addEventListener('click', (e) => { e.stopPropagation(); Sound.se('select'); o.go(); }); ul.append(li); });
     fin.append(ul); box.append(fin); after.append(box);
     steps.push(() => { fin.classList.remove('wait'); return fin; });
 
@@ -315,7 +322,7 @@
     $('m-cont').hidden = !P.cont;
     const h = $('hint'), next = HINTS.find(([id]) => !P.ends[id]);
     h.hidden = !P.runs || P.freed || !next; h.textContent = '';
-    if (!h.hidden) { const s = document.createElement('span'); s.textContent = 'しるべのおすすめ'; h.append(s, next[1] + '。'); }
+    if (!h.hidden) { const s = document.createElement('span'); s.textContent = t('hintBy'); h.append(s, (en() ? EN.HINTS[next[0]] : next[1]) + t('stop')); }
     app.style.setProperty('--slip', (P.freed ? 0 : .085 + n * .014) + 'em'); app.style.setProperty('--slip2', (P.freed ? 0 : .03 + n * .004) + 'em');
     Stage.state({ runs: P.runs, d: 0, freed: P.freed });
   }
@@ -326,7 +333,22 @@
   function applyOpt() {
     document.documentElement.style.setProperty('--scale', P.opt.size / 100);
     Sound.setVolume(P.opt.vol / 100); Sound.setMuted(P.opt.mute);
-    $('b-mute').setAttribute('aria-pressed', P.opt.mute); $('b-mute').textContent = P.opt.mute ? '音を出す' : '音を消す';
+    $('b-mute').setAttribute('aria-pressed', P.opt.mute); $('b-mute').textContent = P.opt.mute ? t('unmute') : t('mute');
+  }
+  /* ことばを切り替える。読んでいる途中なら、その場面を頭から読み直す */
+  function applyLang() {
+    document.documentElement.lang = lang; document.title = t('doc');
+    [['b-log', 'log'], ['b-skip', 'skip'], ['b-auto', 'auto'], ['b-home', 'home'], ['m-cont', 'cont'], ['m-new', 'start'], ['m-set', 'set'], ['sheet-x', 'close'], ['note', 'note'], ['sub', 'sub']].forEach(([id, k]) => { $(id).textContent = t(k); });
+    $('m-ends').firstChild.textContent = t('ends') + ' '; $('sub').hidden = !t('sub');
+    $('bar').setAttribute('aria-label', t('barLabel')); $('title').setAttribute('aria-label', t('titleLabel')); $('after').setAttribute('aria-label', t('afterLabel'));
+    ['ja', 'en'].forEach((l) => $('l-' + l).setAttribute('aria-pressed', l === lang));
+    Stage.lang(lang); applyOpt();
+  }
+  function setLang(l) {
+    if (l === lang || !UI[l]) return;
+    lang = P.opt.lang = l; save(); applyLang();
+    if (app.classList.contains('is-title')) drawTitle();
+    else if (!app.classList.contains('is-after') && P.cont) resume(P.cont);
   }
 
   /* ── 重ねる紙 ── */
@@ -334,27 +356,31 @@
   function openSheet(title, fill) { back = document.activeElement; $('sheet-h').textContent = title; sheetBody.textContent = ''; fill(sheetBody); sheet.hidden = false; $('sheet-x').focus({ preventScroll: true }); }
   function closeSheet() { if (sheet.hidden) return; sheet.hidden = true; if (back && back.focus) back.focus({ preventScroll: true }); }
   function openLog() {
-    openSheet('読み返す', (b) => {
+    openSheet(t('log'), (b) => {
       log.forEach((l) => { const p = document.createElement(l.brk ? 'div' : 'p'); if (l.brk) p.className = 'brk'; else { const sys = l.t[0] === '◇'; p.textContent = sys ? l.t.slice(1) : l.t; if (sys) p.className = 'sys-voice'; if (l.did) p.className = 'did'; } b.append(p); });
       requestAnimationFrame(() => { b.scrollTop = b.scrollHeight; });
     });
   }
   function openEnds() {
-    openSheet('結末', (b) => {
+    openSheet(t('ends'), (b) => {
       const ul = document.createElement('ol'); ul.className = 'ends';
-      ENDINGS.forEach((e) => { const li = document.createElement('li'), n = P.ends[e.id]; if (!n) li.className = 'no'; const s = document.createElement('span'); s.textContent = n ? e.name : '――'; const c = document.createElement('small'); c.textContent = n ? `${n}回` : 'まだ'; if (n) { const k = document.createElement('em'); k.className = e.good ? 'good' : 'bad'; k.textContent = kindOf(e); s.append(k); } li.append(s, c); ul.append(li); });
+      ENDINGS.forEach((e) => { const li = document.createElement('li'), n = P.ends[e.id]; if (!n) li.className = 'no'; const s = document.createElement('span'); s.textContent = n ? (en() ? EN.ENDINGS[e.id].name : e.name) : '――'; const c = document.createElement('small'); c.textContent = n ? t('times', n) : t('notYet'); if (n) { const k = document.createElement('em'); k.className = e.good ? 'good' : 'bad'; k.textContent = en() ? EN.kindOf(e) : kindOf(e); s.append(k); } li.append(s, c); ul.append(li); });
       b.append(ul);
     });
   }
   function openSet() {
-    openSheet('文字と音', (b) => {
+    openSheet(t('set'), (b) => {
+      const lr = document.createElement('div'); lr.className = 'set'; const ll = document.createElement('span'); ll.textContent = t('language');
+      const grp = document.createElement('div'); grp.className = 'lang';
+      [['ja', '日本語'], ['en', 'English']].forEach(([l, label]) => { const x = document.createElement('button'); x.type = 'button'; x.lang = l; x.textContent = label; x.setAttribute('aria-pressed', l === lang); x.addEventListener('click', () => { if (l === lang) return; setLang(l); openSet(); }); grp.append(x); });
+      lr.append(ll, grp); b.append(lr);
       const row = (id, label, min, max, step, get, set) => { const d = document.createElement('div'); d.className = 'set'; const l = document.createElement('label'); l.htmlFor = id; l.textContent = label; const i = document.createElement('input'); Object.assign(i, { type: 'range', id, min, max, step, value: get() }); i.addEventListener('input', () => { set(+i.value); applyOpt(); save(); }); d.append(l, i); b.append(d); };
-      row('o-speed', '文字の速さ', 0, 80, 2, () => 80 - P.opt.speed, (v) => { P.opt.speed = 80 - v; });
-      row('o-size', '文字の大きさ', 80, 140, 5, () => P.opt.size, (v) => { P.opt.size = v; });
-      row('o-vol', '音の大きさ', 0, 100, 5, () => P.opt.vol, (v) => { P.opt.vol = v; P.opt.mute = false; });
-      const f = document.createElement('p'); f.className = 'set-foot'; f.textContent = '進み具合は、このブラウザに保存されます。'; b.append(f);
-      const x = document.createElement('button'); x.type = 'button'; x.className = 'danger'; x.textContent = '記録をすべて消す'; let sure = false;
-      x.addEventListener('click', () => { if (!sure) { sure = true; x.textContent = 'もう一度押すと、結末も周回もすべて消えます'; return; } const o = P.opt; P = fresh(); P.opt = o; save(); closeSheet(); home(); });
+      row('o-speed', t('speed'), 0, 80, 2, () => 80 - P.opt.speed, (v) => { P.opt.speed = 80 - v; });
+      row('o-size', t('size'), 80, 140, 5, () => P.opt.size, (v) => { P.opt.size = v; });
+      row('o-vol', t('vol'), 0, 100, 5, () => P.opt.vol, (v) => { P.opt.vol = v; P.opt.mute = false; });
+      const f = document.createElement('p'); f.className = 'set-foot'; f.textContent = t('saved'); b.append(f);
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'danger'; x.textContent = t('erase'); let sure = false;
+      x.addEventListener('click', () => { if (!sure) { sure = true; x.textContent = t('eraseSure'); return; } const o = P.opt; P = fresh(); P.opt = o; save(); closeSheet(); home(); });
       b.append(x);
     });
   }
@@ -394,12 +420,14 @@
   tapBtn('m-ends', () => { Sound.start(); openEnds(); });
   tapBtn('m-set', () => { Sound.start(); openSet(); });
   tapBtn('sheet-x', closeSheet);
+  tapBtn('l-ja', () => setLang('ja'));
+  tapBtn('l-en', () => setLang('en'));
   document.addEventListener('pointerdown', () => Sound.start(), { once: true });
   document.addEventListener('visibilitychange', () => (document.hidden ? Sound.pause() : Sound.resume()));
 
   /* ── 開く ── */
   Stage.init($('bg'));
-  applyOpt();
+  applyLang();
   function boot(data) {
     home();
     if (data && data.cont) resume(data.cont);
@@ -408,5 +436,5 @@
   if (hot && hot.snapshot) hot.snapshot(() => ({ cont: app.classList.contains('is-title') || app.classList.contains('is-after') ? null : P.cont }));
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
 
-  window.__novel = { get S() { return S; }, get P() { return P; }, play, begin, home };
+  window.__novel = { get S() { return S; }, get P() { return P; }, get lang() { return lang; }, play, begin, home, setLang };
 })();

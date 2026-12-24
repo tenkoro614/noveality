@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>しわよせ</title>
-<meta name="claude:search" content="Shiwayose, a Japanese sound novel in the style of Otogirisou. All text sits over painted night scenes with synthesized music and sound. The reader follows or refuses an AI guide's recommendations over one July night; each refusal bends the pictures and sound and is traced as a chain of consequences at the end. Nine endings, new choices on replay, saves in the browser. Visual novel, interactive fiction, 分岐小説.">
+<meta name="claude:search" content="Shiwayose, a Japanese sound novel in the style of Otogirisou. All text sits over painted night scenes with synthesized music and sound. The reader follows or refuses an AI guide's recommendations over one July night; each refusal bends the pictures and sound and is traced as a chain of consequences at the end. Ten endings, saves in the browser. Readable in Japanese or English. Visual novel, interactive fiction, 分岐小説.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070b16">
@@ -35,6 +35,7 @@
   <section id="title" aria-label="表紙">
     <h1 aria-label="しわよせ"><span class="up" aria-hidden="true">しわよせ</span><span class="down" aria-hidden="true">しわよせ</span></h1>
     <div class="menu">
+      <p id="sub" class="sub" hidden></p>
       <p id="hint" hidden></p>
       <div class="menu-items">
         <button type="button" id="m-cont" hidden>つづきから</button>
@@ -42,7 +43,11 @@
         <button type="button" id="m-ends">結末 <span id="m-count">0 / 10</span></button>
         <button type="button" id="m-set">文字と音</button>
       </div>
-      <p class="note">音を出して、お読みください。</p>
+      <div class="lang" role="group" aria-label="ことば / Language">
+        <button type="button" id="l-ja" lang="ja" aria-pressed="true">日本語</button>
+        <button type="button" id="l-en" lang="en" aria-pressed="false">English</button>
+      </div>
+      <p class="note" id="note">音を出して、お読みください。</p>
     </div>
   </section>
 
@@ -57,7 +62,9 @@
 
 </div>
 
+<script src="js/ui.js"></script>
 <script src="js/story.js"></script>
+<script src="js/story.en.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/engine.js"></script>
