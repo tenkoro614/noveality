@@ -45,3 +45,8 @@ firebase deploy --only hosting
 - `js/engine.js`: reading, choices, saving
 - `js/scenes.js`: the backgrounds, drawn on a canvas
 - `js/sound.js`: music, ambience and effects, all synthesised in the browser
+
+## License
+
+The source code is under the MIT License (see `LICENSE`). The story text and the names "しわよせ" and "Shiwayose" are
+not: they stay with the author and need permission to reuse (see `ASSETS-LICENSE.md`).
