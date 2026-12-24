@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>しわよせ</title>
+<meta name="claude:search" content="Shiwayose, a Japanese sound novel in the style of Otogirisou. All text sits over painted night scenes with synthesized music and sound. The reader follows or refuses an AI guide's recommendations over one July night; each refusal bends the pictures and sound and is traced as a chain of consequences at the end. Nine endings, new choices on replay, saves in the browser. Visual novel, interactive fiction, 分岐小説.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070b16">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;800&family=Zen+Maru+Gothic:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<div id="app" class="is-title" data-d="0">
+
+  <header id="hud">
+    <span id="lamp" aria-hidden="true"><i></i><i></i><i></i></span>
+    <time id="clock"></time>
+  </header>
+
+  <main id="page" aria-live="polite"></main>
+
+  <nav id="bar" aria-label="読書の操作">
+    <button type="button" id="b-log">読み返す</button>
+    <button type="button" id="b-skip" aria-pressed="false">既読を早送り</button>
+    <button type="button" id="b-auto" aria-pressed="false">自動</button>
+    <button type="button" id="b-mute" aria-pressed="false">音を消す</button>
+    <button type="button" id="b-home">表紙へ</button>
+  </nav>
+
+  <section id="title" aria-label="表紙">
+    <h1 aria-label="しわよせ"><span class="up" aria-hidden="true">しわよせ</span><span class="down" aria-hidden="true">しわよせ</span></h1>
+    <div class="menu">
+      <p id="hint" hidden></p>
+      <div class="menu-items">
+        <button type="button" id="m-cont" hidden>つづきから</button>
+        <button type="button" id="m-new">はじめから</button>
+        <button type="button" id="m-ends">結末 <span id="m-count">0 / 10</span></button>
+        <button type="button" id="m-set">文字と音</button>
+      </div>
+      <p class="note">音を出して、お読みください。</p>
+    </div>
+  </section>
+
+  <section id="after" hidden aria-label="しわ寄せ帳"></section>
+
+  <section id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+    <div class="sheet-in">
+      <div class="sheet-top"><h2 id="sheet-h"></h2><button type="button" id="sheet-x">閉じる</button></div>
+      <div id="sheet-body"></div>
+    </div>
+  </section>
+
+</div>
+
+<script src="js/story.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/engine.js"></script>
+</body>
+</html>

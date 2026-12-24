@@ -1,0 +1,178 @@
+/* 画面いっぱいの夜景に文章を直接のせる。人の声は明朝、しるべの声は丸ゴシック。 */
+:root {
+  --night: #070b16;
+  --paper: #f2ece0;
+  --dim: #b9b3aa;
+  --go: #8fe0cf;      /* 青信号 */
+  --wait: #fac43c;    /* 黄色い花、黄色い点滅 */
+  --stop: #f0543c;    /* 赤信号 */
+  --lamp: #e9a355;    /* ナトリウム灯 */
+  --mincho: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --maru: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --size: clamp(17px, 0.85rem + 0.75vw, 25px);
+  --scale: 1;
+  --gut: clamp(20px, 7vw, 120px);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--night); color: var(--paper); overflow: hidden; }
+body { font-family: var(--mincho); font-weight: 500; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 2px solid var(--wait); outline-offset: 4px; border-radius: 2px; }
+[hidden] { display: none !important; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#bg { position: fixed; left: 0; top: 0; image-rendering: pixelated; }
+#app { position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+
+/* ── 上の信号と時計 ── */
+#hud { position: absolute; top: calc(env(safe-area-inset-top) + 18px); left: var(--gut); right: var(--gut); display: flex; justify-content: space-between; align-items: center; font-family: var(--maru); font-size: 15px; letter-spacing: .12em; color: var(--dim); font-variant-numeric: tabular-nums; }
+#lamp { display: inline-flex; gap: 5px; padding: 5px 8px; border-radius: 99px; background: rgba(5, 7, 14, .55); }
+#lamp i { width: 8px; height: 8px; border-radius: 50%; background: #2a303d; transition: background .8s, box-shadow .8s; }
+#app[data-d="0"] #lamp i:nth-child(1) { background: var(--go); box-shadow: 0 0 10px var(--go); }
+#app[data-d="1"] #lamp i:nth-child(2) { background: var(--wait); box-shadow: 0 0 10px var(--wait); }
+#app[data-d="2"] #lamp i:nth-child(3), #app[data-d="3"] #lamp i:nth-child(3) { background: var(--stop); box-shadow: 0 0 10px var(--stop); }
+#app[data-d="free"] #lamp i:nth-child(2) { background: var(--wait); box-shadow: 0 0 10px var(--wait); animation: blink 1.6s steps(1) infinite; }
+@keyframes blink { 50% { background: #2a303d; box-shadow: none; } }
+
+/* ── 本文 ── */
+#page { position: absolute; top: calc(env(safe-area-inset-top) + 58px); bottom: calc(env(safe-area-inset-bottom) + 62px); left: 0; right: 0; padding: 0 var(--gut); overflow-y: auto; scrollbar-width: none; cursor: pointer; font-size: calc(var(--size) * var(--scale)); line-height: 2.02; line-break: strict; }
+#page::-webkit-scrollbar { display: none; }
+#page > * { max-width: 37em; margin-inline: auto; }
+#page p { margin: 0 auto; text-wrap: pretty; text-shadow: 0 0 3px #04060c, 0 1px 5px #04060c, 0 0 16px rgba(4, 6, 12, .9); }
+#page p.sys, .sys-voice { font-family: var(--maru); font-weight: 500; color: var(--go); letter-spacing: .03em; }
+#page p.sys { padding-left: 1.1em; text-indent: -1.1em; }
+#page p.sys::before { content: ""; display: inline-block; width: .42em; height: .42em; margin-right: .68em; border-radius: 50%; background: currentColor; vertical-align: .16em; }
+#page p b { font-weight: inherit; position: relative; opacity: 0; }
+#page p b.on { opacity: 1; }
+#page p rt { font-size: .46em; font-weight: 500; }
+#app.forced #page p { font-family: var(--maru); font-weight: 400; }
+#app.forced #page p.me { font-family: var(--mincho); font-weight: 500; opacity: .72; }
+#app.forced #page { cursor: default; }
+
+.next::after { content: ""; display: inline-block; width: 0; height: 0; margin-left: .5em; border: .28em solid transparent; border-top: .42em solid var(--paper); border-bottom: 0; vertical-align: .12em; animation: bob 1.3s ease-in-out infinite; }
+.next.turn::after { border: 0; width: .55em; height: .7em; background: linear-gradient(225deg, transparent 32%, var(--paper) 33%); vertical-align: -.02em; }
+@keyframes bob { 50% { transform: translateY(.18em); opacity: .55; } }
+
+/* ── 選択肢 ── */
+.choices { list-style: none; padding: 0; margin-top: .9em !important; display: flex; flex-direction: column; gap: .35em; }
+.choices button { width: 100%; display: grid; grid-template-columns: 1.7em 1fr; align-items: baseline; padding: .34em .7em .4em; line-height: 1.6; text-shadow: 0 0 3px #04060c, 0 0 14px #04060c; background: rgba(5, 7, 14, .42); border-left: 2px solid rgba(242, 236, 224, .28); transition: background .2s, border-color .2s; }
+.choices .key { font-family: var(--maru); color: var(--dim); font-size: .82em; }
+.choices .why { grid-column: 2; font-family: var(--maru); font-size: max(.66em, 12px); color: var(--go); letter-spacing: .04em; line-height: 1.7; }
+.choices .why em { font-style: normal; font-weight: 500; text-shadow: none; color: #06231d; background: var(--go); padding: .1em .55em .14em; border-radius: 99px; margin-right: .7em; white-space: nowrap; }
+.choices .is-rec { border-left-color: var(--go); }
+.choices button:hover, .choices button:focus-visible { background: rgba(242, 236, 224, .16); border-left-color: var(--paper); }
+#app[data-d="2"] .choices .why em { display: inline-block; transform: rotate(-3deg) translateY(1px); }
+#app[data-d="3"] .choices .why em { display: inline-block; transform: rotate(-7deg) translate(-3px, 3px); background: var(--stop); color: #fff; }
+#app[data-d="3"] .choices .why { color: #ffb3a4; }
+#app[data-d="3"] .choices .is-rec { border-left-color: var(--stop); }
+.choices .picked { background: rgba(143, 224, 207, .2); }
+.choices .gone { opacity: .3; text-decoration: line-through; transition: opacity 1s; }
+.choices.ghost { pointer-events: none; }
+
+/* 続けて従うと、断る声が出なくなる。しるべが、先に決める */
+.choices .why em.by { background: none; color: var(--wait); border: 1px solid currentColor; }
+.choices .mute > span:nth-child(2) { opacity: .55; letter-spacing: .1em; }
+.choices .cant { display: none; grid-column: 2; font-family: var(--maru); font-size: max(.66em, 12px); color: #ffb3a4; letter-spacing: .04em; line-height: 1.7; }
+.choices .mute .cant { display: block; }
+.choices .jolt { animation: jolt .18s linear; }
+@keyframes jolt { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.choices .timed { background: linear-gradient(90deg, rgba(143, 224, 207, .34) calc(var(--fill, 0) * 100%), rgba(5, 7, 14, .42) 0); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(.4em); } }
+
+/* 何もない場所を叩いたとき */
+.tap { position: fixed; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 1px solid var(--paper); border-radius: 50%; pointer-events: none; animation: tap .7s ease-out forwards; }
+@keyframes tap { to { transform: scale(6); opacity: 0; } }
+
+/* ── 下の操作 ── */
+#bar { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 12px); left: var(--gut); right: var(--gut); display: flex; justify-content: center; gap: clamp(4px, 2vw, 22px); font-family: var(--maru); font-size: 13px; color: var(--dim); }
+#bar button { padding: 9px 6px; white-space: nowrap; }
+#bar button:hover { color: var(--paper); }
+#bar button[aria-pressed="true"] { color: var(--wait); }
+#app.is-title #bar, #app.is-title #hud, #app.is-title #page, #app.is-after #bar, #app.is-after #page, #app.is-after #hud { display: none; }
+
+/* ── 表紙 ── */
+#title { display: none; position: absolute; inset: 0; }
+#app.is-title #title { display: block; }
+#title h1 { position: absolute; margin: 0; top: 50%; left: clamp(18px, 8vw, 150px); translate: 0 -60%; writing-mode: vertical-rl; height: 2.05em; font-weight: 800; font-size: min(27vh, 19vw); line-height: 1.06; letter-spacing: -.03em; word-break: break-all; color: var(--paper); text-shadow: 0 0 40px rgba(7, 11, 22, .8); }
+#title h1 span { display: block; }
+#title h1 .up { clip-path: polygon(-20% -10%, 120% -10%, 120% 27%, -20% 74%); }
+#title h1 .down { position: absolute; inset: 0; clip-path: polygon(-20% 74.5%, 120% 27.5%, 120% 110%, -20% 110%); transform: translate(var(--slip, .085em), var(--slip2, .03em)); animation: slip 2.6s cubic-bezier(.6, 0, .2, 1) .5s backwards; }
+@keyframes slip { from { transform: none; } }
+#title .menu { position: absolute; right: clamp(20px, 8vw, 130px); bottom: calc(env(safe-area-inset-bottom) + clamp(26px, 8vh, 80px)); width: min(21em, 52vw); font-size: clamp(17px, 1rem + .4vw, 22px); text-shadow: 0 0 4px #04060c, 0 0 18px #04060c; }
+#title .menu-items { display: flex; flex-direction: column; gap: .1em; }
+#title .menu-items button { padding: .42em 0; border-bottom: 1px solid rgba(242, 236, 224, .22); }
+#title .menu-items button:hover { border-bottom-color: var(--wait); color: #fff; }
+#m-count { font-family: var(--maru); font-size: .78em; color: var(--dim); margin-left: .5em; font-variant-numeric: tabular-nums; }
+#title .note { margin: 1.1em 0 0; font-size: 13px; color: var(--dim); }
+#hint { margin: 0 0 1.1em; font-family: var(--maru); font-size: 14px; line-height: 1.75; color: var(--go); }
+#hint span { display: block; font-size: 12px; color: var(--dim); }
+
+/* ── しわ寄せ帳(結末のあと) ── */
+#after { position: absolute; inset: 0; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 9vh) var(--gut) calc(env(safe-area-inset-bottom) + 12vh); background: rgba(5, 7, 14, .6); cursor: pointer; }
+#after .in { max-width: 860px; margin: 0 auto; }
+#after .no { margin: 0; font-size: 15px; color: var(--dim); }
+#after h2 { margin: .1em 0 1.3em; font-size: clamp(30px, 6vw, 58px); font-weight: 800; line-height: 1.3; text-wrap: balance; }
+#after h2:has(+ .kind) { margin-bottom: .35em; }
+#after .kind { margin: 0 0 2.2em; display: flex; flex-wrap: wrap; align-items: baseline; gap: .5em .9em; font-family: var(--maru); font-size: 16px; line-height: 1.8; }
+#after .kind b { padding: .1em .8em; border: 1px solid currentColor; border-radius: 99px; font-size: 14px; font-weight: 700; letter-spacing: .12em; white-space: nowrap; }
+.good { color: #f2cf73; } .bad { color: #ff9d8b; }
+#after .kind span { color: var(--paper); }
+#sheet-body .ends li > span { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .8em; min-width: 0; }
+#sheet-body .ends em { font-family: var(--maru); font-size: 12px; font-style: normal; letter-spacing: .08em; white-space: nowrap; }
+#sheet-body .ends small { flex: none; white-space: nowrap; }
+#after .lead { margin: 0 0 2.2em; font-size: 17px; line-height: 2; }
+.chain { display: grid; grid-template-columns: 8.5em 1fr; gap: 0 1.6em; padding: 1.5em 0 1.8em; border-top: 1px solid rgba(242, 236, 224, .2); }
+.chain h3 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.9; }
+.chain ol { list-style: none; margin: 0; padding: 0; }
+.chain li { position: relative; padding: .1em 0 .55em 1.5em; font-size: 17px; line-height: 1.75; }
+.chain li::before { content: ""; position: absolute; left: 0; top: .72em; width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+.chain li:not(:last-child)::after { content: ""; position: absolute; left: 3px; top: 1.35em; bottom: -.5em; width: 1px; background: rgba(242, 236, 224, .3); }
+.chain li:last-child { color: var(--wait); font-size: 20px; }
+.chain li:last-child::before { background: var(--wait); box-shadow: 0 0 12px var(--wait); }
+.chain li.wait, .chain.wait, .final.wait { visibility: hidden; }
+.taken { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2em 2em; padding: 1em 0; border-top: 1px solid rgba(242, 236, 224, .2); font-size: 18px; }
+.taken span:last-child { color: var(--wait); }
+.final { padding-top: 2em; border-top: 1px solid rgba(242, 236, 224, .2); font-size: 18px; }
+.final .sys-voice { margin: 0 0 .4em; line-height: 1.9; }
+
+/* ── 読み返し・結末一覧・設定 ── */
+#sheet { position: absolute; inset: 0; background: rgba(5, 7, 14, .97); z-index: 5; }
+.sheet-in { height: 100%; max-width: 46em; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 22px) 24px calc(env(safe-area-inset-bottom) + 12px); display: flex; flex-direction: column; }
+.sheet-top { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 14px; border-bottom: 1px solid rgba(242, 236, 224, .25); }
+.sheet-top h2 { margin: 0; font-size: 22px; font-weight: 800; }
+.sheet-top button { font-family: var(--maru); font-size: 15px; padding: 8px 0 8px 16px; color: var(--dim); }
+.sheet-top button:hover { color: var(--paper); }
+#sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 0 30px; font-size: 17px; line-height: 1.95; user-select: text; -webkit-user-select: text; }
+#sheet-body p { margin: 0; }
+#sheet-body .brk { height: 1.4em; }
+#sheet-body .did { color: var(--wait); margin: .8em 0; }
+#sheet-body .ends { list-style: none; margin: 0; padding: 0; }
+#sheet-body .ends li { display: flex; justify-content: space-between; gap: 1em; padding: .65em 0; border-bottom: 1px solid rgba(242, 236, 224, .14); font-size: 20px; }
+#sheet-body .ends li.no { color: #6d6b70; }
+#sheet-body .ends small { font-family: var(--maru); font-size: 13px; color: var(--dim); align-self: center; }
+.set { display: grid; grid-template-columns: 8em 1fr; align-items: center; gap: .4em 1.2em; padding: .8em 0; border-bottom: 1px solid rgba(242, 236, 224, .14); }
+.set input[type="range"] { width: 100%; accent-color: var(--wait); }
+.set-foot { margin-top: 1.6em !important; font-size: 14px; color: var(--dim); }
+.danger { margin-top: .6em; padding: .5em 1em; border: 1px solid rgba(240, 84, 60, .7); font-family: var(--maru); font-size: 14px; color: #ffb3a4; }
+
+@media (max-width: 640px) {
+  #page { line-height: 1.92; }
+  #bar { justify-content: space-between; left: 12px; right: 12px; font-size: 12px; }
+  .chain { grid-template-columns: 1fr; }
+  .chain h3 { margin-bottom: .3em; }
+  .taken { flex-direction: column; }
+  #title h1 { top: 36%; font-size: min(24vh, 37vw); }
+  #title .menu { width: auto; left: 24px; right: 24px; }
+}
+@media (max-height: 460px) {
+  #page { top: 46px; bottom: 48px; line-height: 1.75; }
+  #hud { top: 10px; }
+  #title .menu { width: min(24em, 52vw); font-size: 15px; bottom: 14px; }
+  #title .note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
